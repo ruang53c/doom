@@ -51,3 +51,10 @@
 ;; (unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
+
+;; -*- no-byte-compile: t; -*-
+(package! emms)              ; media player, mpv backend
+(package! elfeed-protocol)   ; sync elfeed with FreshRSS (Fever API)
+(package! ement)             ; Matrix client
+(package! daemons)           ; manage systemd units from Emacs
+(package! org-super-agenda)  ; grouped agenda views

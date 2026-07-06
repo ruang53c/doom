@@ -40,7 +40,7 @@
 
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
-(setq org-directory "~/org/")
+;;(setq org-directory "~/org/")
 
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
@@ -73,3 +73,60 @@
 ;;
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
+
+;;; config.el -*- lexical-binding: t; -*-
+
+;; ── Machine detection ────────────────────────────────────────────
+;; Opt-in: set MY_MACHINE=work in WSL ~/.profile to activate work behavior.
+;; Home machines: MY_MACHINE=home is set via emacs.nix sessionVariables.
+;; Unknown machines default to home behavior (the safer assumption).
+(defvar my/work-p (string= (or (getenv "MY_MACHINE") "") "work")
+  "Non-nil on machines where MY_MACHINE=work is set in the environment.")
+
+;; ── Basics ───────────────────────────────────────────────────────
+(setq doom-theme 'doom-one
+      display-line-numbers-type 'relative)
+
+;; Norwegian conventions
+(setq calendar-week-start-day 1)          ; weeks start Monday
+
+;; ── Spelling: English + Norwegian simultaneously ─────────────────
+(after! ispell
+  (setq ispell-program-name "hunspell"
+        ispell-dictionary "en_US,nb_NO,nn_NO")
+  (ispell-set-spellchecker-params)
+  (ispell-hunspell-add-multi-dic "en_US,nb_NO,nn_NO"))
+
+;; ── pdf-tools: use Nix-built epdfinfo (home machines) ────────────
+(after! pdf-tools
+  (when-let ((epdfinfo (executable-find "epdfinfo")))
+    (setq pdf-info-epdfinfo-program epdfinfo)))
+
+;; ── EMMS + mpv ───────────────────────────────────────────────────
+(use-package! emms
+  :defer t
+  :config
+  (require 'emms-player-mpv)
+  (setq emms-player-list '(emms-player-mpv)))
+
+;; ── FreshRSS via elfeed-protocol (creds in ~/.authinfo.gpg) ──────
+(after! elfeed
+  (elfeed-protocol-enable)
+  (setq elfeed-use-curl t
+        elfeed-protocol-fever-update-unread-only t
+        elfeed-feeds
+        '(("fever+https://jonas@YOUR-FRESHRSS-HOST"
+           :api-url "https://YOUR-FRESHRSS-HOST/api/fever.php"
+           :use-authinfo t))))
+
+;; ── Matrix ───────────────────────────────────────────────────────
+(use-package! ement
+  :commands ement-connect
+  :config (setq ement-save-sessions t))
+
+;; ── Org / second brain ───────────────────────────────────────────
+(setq org-directory "~/org/")
+(load! "+org")
+
+(when my/work-p
+  (load! "+work"))
