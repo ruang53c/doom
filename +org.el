@@ -80,7 +80,7 @@
                                 "* Groceries\n- [ ] \n\n"
                                 "* Schedule\n"
                                 "| Time  | Event |\n|-------+-------|\n"
-                                ,(mapconcat (lambda (h)
+                                (mapconcat (lambda (h)
                                               (format "| %02d:00 |       |" h))
                                             (number-sequence 7 23) "\n")
                                 "\n\n* Notes\n"))))))
