@@ -116,8 +116,8 @@
   (setq elfeed-use-curl t
         elfeed-protocol-fever-update-unread-only t
         elfeed-feeds
-        '(("fever+https://jonas@YOUR-FRESHRSS-HOST"
-           :api-url "https://YOUR-FRESHRSS-HOST/api/fever.php"
+        '(("fever+https://jonas@rss.itti.li"
+           :api-url "https://rss.itti.li/api/fever.php"
            :use-authinfo t))))
 
 ;; ── Matrix ───────────────────────────────────────────────────────
