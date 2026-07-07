@@ -83,7 +83,7 @@
 
           ("b" "hobby" plain "%?"
            :target (file+head "hobbiar/${slug}.org"
-                              "#+title: ${title}\n#+filetags: :hobby:personleg:\n")
+                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv/film}\n")
            :unnarrowed t)))
 
   ;; ── Dailies: tasks, groceries, hour schedule ──────────────────
