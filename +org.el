@@ -3,15 +3,12 @@
 ;;; Loaded from config.el via (load! "+org").
 
 ;; ── Norsk kalender ──────────────────────────────────────────────
-;; Set norske dags- og månadsnamn manuelt, så vi ikkje er avhengige
-;; av at OS-locale (nb_NO.UTF-8) er installert (spesielt på WSL).
 (defvar my/norske-dagar
   ["søndag" "måndag" "tysdag" "onsdag" "torsdag" "fredag" "laurdag"]
   "Norsk dagsnamn, indeksert frå søndag (0).")
 
 (defun my/norske-dag-namn ()
-  "Returner dagens namn på norsk, med stor forbokstav.
-Brukes i org-capture-malar via %()."
+  "Returner dagens namn på norsk, med stor forbokstav."
   (capitalize
    (aref my/norske-dagar
          (string-to-number (format-time-string "%w")))))
@@ -39,14 +36,14 @@ Brukes i org-capture-malar via %()."
 ;; ── Capture templates ───────────────────────────────────────────
 (after! org
   (setq org-capture-templates
-        '(("t" "Task → inbox" entry (file "innboks.org")
+        '(("t" "Task -> inbox" entry (file "innboks.org")
            "* TODO %?\n%U\n%i")
           ("w" "Work task" entry (file+headline "jobb.org" "Oppgåver")
            "* TODO %?\n%U")
           ("p" "Private task" entry (file+headline "personleg.org" "Oppgåver")
            "* TODO %?\n%U")
-          ("m" "Meeting" entry (file "innboks.org")
-           "* Møte: %? :møte:\n%U"))))
+          ("m" "Møte" entry (file "innboks.org")
+           "* Møte: %? :møte:\n%U\n- Deltakarar: \n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
 (after! org-roam
@@ -62,21 +59,21 @@ Brukes i org-capture-malar via %()."
            :unnarrowed t)
 
           ("c" "contact" plain
-           "- Works at: %?\n- Context: \n"
+           "- Jobbar i: %?\n- Relasjon: \n"
            :target (file+head "kontakter/${slug}.org"
-                              ":PROPERTIES:\n:EPOST:\n:TEL:\n:BURSDAG:\n:END:\n#+title: ${title}\n#+filetags: :kontakt:\n")
+                              ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n#+title: ${title}\n#+filetags: :kontakt:%^{Type|jobb|personleg}:\n")
            :unnarrowed t)
 
           ("o" "organisation" plain
-           "- What: %?\n- People: \n"
+           "- Føremål: %?\n- Overordna: \n"
            :target (file+head "organisasjonar/${slug}.org"
                               "#+title: ${title}\n#+filetags: :organisasjon:\n")
            :unnarrowed t)
 
           ("p" "project" plain
-           "* Mål\n%?\n* Oppgåver\n* Notat\n"
+           "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
            :target (file+head "prosjekt/${slug}.org"
-                              "#+title: ${title}\n#+filetags: :prosjekt:\n")
+                              "#+title: ${title}\n#+filetags: :prosjekt:%^{Type|jobb|personleg}:\n")
            :unnarrowed t)
 
           ("h" "homelab" plain "%?"
