@@ -22,7 +22,7 @@
 ;; Norske dagsnamn i tidsstempel (org-time-stamp o.l.). NB: krev at
 ;; nn_NO.UTF-8 finst på systemet (NixOS: i18n.supportedLocales; WSL:
 ;; locale-gen). Manglar locale-en, skjer ingenting — då får du engelsk.
-(setq system-time-locale "nb_NO.UTF-8")
+(setq system-time-locale "nn_NO.UTF-8")
 
 ;; ── Agenda og filer ─────────────────────────────────────────────
 (setq org-directory "~/org/"
@@ -111,7 +111,7 @@
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
-                      "#+filetags: :person:%^{Type|personleg|jobb|offentleg}:"
+                      "#+filetags: :person:%^{Kategori|personleg|jobb|offentleg}:"
                       "%^{Relasjon|familie|ven|kjenning|kollega|ingen}:\n\n"
                       "- Kontekst :: \n\n"
                       "* Notat\n"))
@@ -140,20 +140,38 @@
           ;; ── Hobby (tag, ligg i roam-rota) ────────────────────────
           ("b" "hobby" plain "%?"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv_film}:\n")
+                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Kategori|te|spel|bøker|fotball|tv_film}:\n")
            :unnarrowed t)
 
-          ;; ── Te: dokumenter te du kjøper ──────────────────────────
-          ;; Sjølve malinnhaldet ligg i ~/org/mal/te.org (norsk, privat
-          ;; repo). Her: berre sti + tag-prompt (type + land) som blir
-          ;; :te:<type>:<land>:. Metadata (ÅRGANG, VURDERING, PRIS) er
-          ;; properties i malfila, so du kan sortere med org-columns.
-          ;; Éi brygging = tre opphellingar i karaffen; nye med M-RET.
+          ;; ── Te (malinnhald i ~/org/mal/te.org) ───────────────────
           ("t" "tea" plain
            (file "~/org/mal/te.org")
            :target (file+head
                     "%<%Y%m%d%H%M%S>-${slug}.org"
-                    "#+title: ${title}\n#+filetags: :te:hobby:personleg:%^{Type|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n")
+                    "#+title: ${title}\n#+filetags: :te:hobby:personleg:%^{Kategori|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n")
+           :unnarrowed t)
+
+          ;; ── Spel (malinnhald i ~/org/mal/spel.org) ───────────────
+          ;; Kategori = format (dataspel/brettspel) som prompt. Sjanger
+          ;; legg du til sjølv med org-roam-tag-add (fri tag, kryssar
+          ;; formata). Utviklar/publisher → organisasjon-node,
+          ;; speldesignar → person-node i malfila.
+          ("s" "game" plain
+           (file "~/org/mal/spel.org")
+           :target (file+head
+                    "%<%Y%m%d%H%M%S>-${slug}.org"
+                    "#+title: ${title}\n#+filetags: :spel:hobby:personleg:%^{Kategori|dataspel|brettspel}:\n")
+           :unnarrowed t)
+
+          ;; ── Bøker (malinnhald i ~/org/mal/boker.org) ─────────────
+          ;; Hovudskilje sakprosa/skjønnlitteratur som prompt; finare form
+          ;; (fagbok, dikt, teikneserie …) som frie tags (org-roam-tag-add).
+          ;; Forfattar lenkast til person-node i malfila.
+          ("k" "book" plain
+           (file "~/org/mal/boker.org")
+           :target (file+head
+                    "%<%Y%m%d%H%M%S>-${slug}.org"
+                    "#+title: ${title}\n#+filetags: :bøker:hobby:personleg:%^{Kategori|sakprosa|skjønnlitteratur}:\n")
            :unnarrowed t)))
 
   ;; ── Person-finnar: filtrer roam til :person:-tagga nodar ──────
