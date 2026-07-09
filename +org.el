@@ -19,8 +19,16 @@
       ["Januar" "Februar" "Mars" "April" "Mai" "Juni"
        "Juli" "August" "September" "Oktober" "November" "Desember"])
 
+;; Norske dagsnamn i tidsstempel (org-time-stamp o.l.). NB: krev at
+;; nn_NO.UTF-8 finst på systemet (NixOS: i18n.supportedLocales; WSL:
+;; locale-gen). Manglar locale-en, skjer ingenting — då får du engelsk.
+(setq system-time-locale "nb_NO.UTF-8")
+
 ;; ── Agenda og filer ─────────────────────────────────────────────
 (setq org-directory "~/org/"
+      ;; Roam-rota eksplisitt sett. Capture-mål utan mappe-prefiks landar
+      ;; her; berre jobb/ og dagleg/ er undermapper.
+      org-roam-directory "~/org/roam/"
       org-agenda-files (list "~/org/innboks.org"
                              "~/org/jobb.org"
                              "~/org/personleg.org"
@@ -72,10 +80,16 @@
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
+;; Mappestruktur — berre to undermapper; alt anna ligg i roam-rota:
+;;   ~/org/roam/jobb/    reint jobb-innhald (flyttbart som eining)
+;;   ~/org/roam/dagleg/  dailies (org-roam-dailies krev eiga mappe)
+;;   ~/org/roam/         alt anna (person, organisasjon, hobby …)
+;; Kategori er TAG, ikkje mappe. Systemet veks på tags utan nye mapper
+;; eller config-endringar. Malane set kategori-taggen automatisk.
 (after! org-roam
   (setq org-roam-capture-templates
           '(("d" "default" plain "%?"
-           :target (file+head "personleg/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :personleg:\n")
            :unnarrowed t)
 
@@ -84,15 +98,16 @@
                              "#+title: ${title}\n#+filetags: :jobb:\n")
            :unnarrowed t)
 
-          ;; ── Person: eitt namnerom ────────────────────────────────
+          ;; ── Person ───────────────────────────────────────────────
           ;; Type og Relasjon er faste prompt. Relasjon har "ingen" som
           ;; eksplisitt val — gjev ein rein tag (:ingen:) du kan sortere
-          ;; på ("vis meg dei eg ikkje har plassert"). Domene/felt legg du
-          ;; til fritt seinare med org-roam-tag-add (open akse).
+          ;; på. Alle personar ligg i roam-rota; Type-taggen (jobb/
+          ;; personleg/offentleg) gjer skiljet, og my/roam-finn-person
+          ;; filtrerer på :person:-tag, ikkje mappe. Felt: org-roam-tag-add.
           ("f" "person" plain
            "%?"
            :target (file+head
-                    "person/%<%Y%m%d%H%M%S>-${slug}.org"
+                    "%<%Y%m%d%H%M%S>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
@@ -102,26 +117,43 @@
                       "* Notat\n"))
            :unnarrowed t)
 
+          ;; ── Organisasjon (tag, ligg i roam-rota) ─────────────────
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
-           :target (file+head "organisasjon/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :organisasjon:\n")
            :unnarrowed t)
 
+          ;; ── Prosjekt (tag, ligg i roam-rota) ─────────────────────
           ("p" "project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
-           :target (file+head "prosjekt/%<%Y%m%d%H%M%S>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :prosjekt:%^{Type|jobb|personleg}:\n")
+           :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
+                              "#+title: ${title}\n#+filetags: :prosjekt:\n")
            :unnarrowed t)
 
+          ;; ── Heimelab (tag, ligg i roam-rota) ─────────────────────
           ("h" "homelab" plain "%?"
-           :target (file+head "heimelab/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :heimelab:personleg:\n")
            :unnarrowed t)
 
+          ;; ── Hobby (tag, ligg i roam-rota) ────────────────────────
           ("b" "hobby" plain "%?"
-           :target (file+head "hobby/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv_film}:\n")
+           :unnarrowed t)
+
+          ;; ── Te: dokumenter te du kjøper ──────────────────────────
+          ;; Sjølve malinnhaldet ligg i ~/org/mal/te.org (norsk, privat
+          ;; repo). Her: berre sti + tag-prompt (type + land) som blir
+          ;; :te:<type>:<land>:. Metadata (ÅRGANG, VURDERING, PRIS) er
+          ;; properties i malfila, so du kan sortere med org-columns.
+          ;; Éi brygging = tre opphellingar i karaffen; nye med M-RET.
+          ("t" "tea" plain
+           (file "~/org/mal/te.org")
+           :target (file+head
+                    "%<%Y%m%d%H%M%S>-${slug}.org"
+                    "#+title: ${title}\n#+filetags: :te:hobby:personleg:%^{Type|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n")
            :unnarrowed t)))
 
   ;; ── Person-finnar: filtrer roam til :person:-tagga nodar ──────
@@ -131,6 +163,24 @@
     (org-roam-node-find
      nil nil
      (lambda (node) (member "person" (org-roam-node-tags node)))))
+
+  ;; ── Tag-oversikt: list alle tags som finst i databasen ────────
+  ;; Genererer lista frå roam-db-en, so ho er ALLTID korrekt — inga
+  ;; manuell vedlikehald. Vel ein tag for å sjå alle nodar med han.
+  (defun my/roam-tag-oversikt ()
+    "Vis alle roam-tags med tal på nodar; vel ein for å filtrere."
+    (interactive)
+    (let* ((tags (org-roam-db-query
+                  [:select [tag (funcall count tag)]
+                   :from tags :group-by tag :order-by tag]))
+           (val (completing-read
+                 "Tag (vis nodar): "
+                 (mapcar (lambda (r) (format "%s (%d)" (car r) (cadr r)))
+                         tags))))
+      (org-roam-node-find
+       nil nil
+       (lambda (node)
+         (member (car (split-string val " ")) (org-roam-node-tags node))))))
 
   ;; ── Dailies: oppgåver, handleliste, timeplan ──────────────────
   (setq org-roam-dailies-directory "dagleg/"
