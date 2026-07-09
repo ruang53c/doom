@@ -25,9 +25,21 @@
                              "~/org/jobb.org"
                              "~/org/personleg.org"
                              "~/org/kalender.org")
-      org-refile-targets '((org-agenda-files :maxlevel . 3))
       org-log-done 'time
       org-agenda-start-on-weekday 1)
+
+;; ── Refile: send single roam TODOs into the agenda files ─────────
+;; Roam blir referanse; einskild-oppgåver kan refilast (SPC m r) til
+;; ei fil agenda ser på. Både overskrifter (maxlevel 3) OG sjølve fila
+;; er gyldige mål, so du kan refile til toppen av personleg.org sjølv
+;; om ho ikkje har ei "Oppgåver"-overskrift enno.
+(setq org-refile-targets
+      '(("~/org/personleg.org" :maxlevel . 3)
+        ("~/org/jobb.org"      :maxlevel . 3)
+        ("~/org/innboks.org"   :maxlevel . 3))
+      org-refile-use-outline-path 'file      ; vis fil-namn i mål-stien
+      org-outline-path-complete-in-steps nil ; fullfør heile stien på ein gong
+      org-refile-allow-creating-parent-nodes 'confirm) ; lag ny overskrift ved behov
 
 (after! org
   (setq org-todo-keywords
@@ -58,33 +70,52 @@
                              "#+title: ${title}\n#+filetags: :jobb:\n")
            :unnarrowed t)
 
-          ("c" "contact" plain
-           "- Jobbar i: %?\n- Relasjon: \n"
-           :target (file+head "kontakter/${slug}.org"
-                              ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n#+title: ${title}\n#+filetags: :kontakt:%^{Type|jobb|personleg}:\n")
+          ;; ── People: one namespace, subtype + role + domain ──────
+          ("f" "folk (person)" plain
+           "%?"
+           :target (file+head
+                    "folk/%<%Y%m%d%H%M%S>-${slug}.org"
+                    ,(concat
+                      ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
+                      "#+title: ${title}\n"
+                      "#+filetags: :folk:%^{Type|personleg|jobb|offentleg}:"
+                      "%^{Relasjon|kollega|ven|familie|mentor|forfattar|speldesignar|musikar|kjenning}:"
+                      "%^{Domene|tryggleik|spel|skriving|musikk|fotball|anna}:\n\n"
+                      "- Jobbar i :: \n"
+                      "- Relasjon :: \n"
+                      "- Kontekst :: \n\n"
+                      "* Notat\n"))
            :unnarrowed t)
 
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
-           :target (file+head "organisasjonar/${slug}.org"
+           :target (file+head "organisasjonar/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :organisasjon:\n")
            :unnarrowed t)
 
           ("p" "project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
-           :target (file+head "prosjekt/${slug}.org"
+           :target (file+head "prosjekt/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :prosjekt:%^{Type|jobb|personleg}:\n")
            :unnarrowed t)
 
           ("h" "homelab" plain "%?"
-           :target (file+head "heimelab/${slug}.org"
+           :target (file+head "heimelab/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :heimelab:personleg:\n")
            :unnarrowed t)
 
           ("b" "hobby" plain "%?"
-           :target (file+head "hobbiar/${slug}.org"
-                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv/film}\n")
+           :target (file+head "hobbiar/%<%Y%m%d%H%M%S>-${slug}.org"
+                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv_film}:\n")
            :unnarrowed t)))
+
+  ;; ── Person finder: filter roam to :folk:-tagged nodes ─────────
+  (defun my/roam-finn-folk ()
+    "Finn eller lag ein person-node (tagga :folk:)."
+    (interactive)
+    (org-roam-node-find
+     nil nil
+     (lambda (node) (member "folk" (org-roam-node-tags node)))))
 
   ;; ── Dailies: tasks, groceries, hour schedule ──────────────────
   (setq org-roam-dailies-directory "dagleg/"
@@ -101,6 +132,11 @@
                                               (format "| %02d:00 |       |" h))
                                             (number-sequence 7 23) "\n")
                                 "\n\n* Notat\n"))))))
+
+;; ── Keybind for the person finder ────────────────────────────────
+(map! :leader
+      (:prefix ("n r" . "roam")
+       :desc "Finn folk" "f" #'my/roam-finn-folk))
 
 ;; ── Agenda views: work / private split ───────────────────────────
 (after! org-agenda
