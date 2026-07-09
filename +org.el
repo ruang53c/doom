@@ -84,7 +84,11 @@
                              "#+title: ${title}\n#+filetags: :jobb:\n")
            :unnarrowed t)
 
-          ;; ── Person: eitt namnerom; subtype + relasjon + domene ───
+          ;; ── Person: eitt namnerom ────────────────────────────────
+          ;; Type og Relasjon er faste prompt. Relasjon har "ingen" som
+          ;; eksplisitt val — gjev ein rein tag (:ingen:) du kan sortere
+          ;; på ("vis meg dei eg ikkje har plassert"). Domene/felt legg du
+          ;; til fritt seinare med org-roam-tag-add (open akse).
           ("f" "person" plain
            "%?"
            :target (file+head
@@ -93,10 +97,7 @@
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
                       "#+filetags: :person:%^{Type|personleg|jobb|offentleg}:"
-                      "%^{Relasjon|kollega|ven|familie|mentor|forfattar|speldesignar|musikar|kjenning}:"
-                      "%^{Domene|tryggleik|spel|skriving|musikk|fotball|anna}:\n\n"
-                      "- Jobbar i :: \n"
-                      "- Relasjon :: \n"
+                      "%^{Relasjon|familie|ven|kjenning|kollega|ingen}:\n\n"
                       "- Kontekst :: \n\n"
                       "* Notat\n"))
            :unnarrowed t)
