@@ -93,7 +93,7 @@
            :target (file+head "%<%Y-%m-%d>.org"
                               ,(concat
                                 "#+title: %<%Y-%m-%d> %(my/norske-dag-namn)\n\n"
-                                "* Dagsmål\n\n"
+                                "* Dagsmål\n- [ ] \n\n"
                                 "* Handleliste\n- [ ] \n\n"
                                 "* Dagsplan\n"
                                 "| Time  | Plan |\n|-------+-------|\n"
