@@ -1,6 +1,6 @@
 ;;; +org.el -*- lexical-binding: t; -*-
-;;; Second-brain configuration: org-roam, dailies, capture, agenda.
-;;; Loaded from config.el via (load! "+org").
+;;; Andrehjerne-konfigurasjon: org-roam, dailies, fangst (capture), agenda.
+;;; Lasta frå config.el via (load! "+org").
 
 ;; ── Norsk kalender ──────────────────────────────────────────────
 (defvar my/norske-dagar
@@ -19,7 +19,7 @@
       ["Januar" "Februar" "Mars" "April" "Mai" "Juni"
        "Juli" "August" "September" "Oktober" "November" "Desember"])
 
-;; ── Agenda & files ──────────────────────────────────────────────
+;; ── Agenda og filer ─────────────────────────────────────────────
 (setq org-directory "~/org/"
       org-agenda-files (list "~/org/innboks.org"
                              "~/org/jobb.org"
@@ -41,11 +41,25 @@
       org-outline-path-complete-in-steps nil ; fullfør heile stien på ein gong
       org-refile-allow-creating-parent-nodes 'confirm) ; lag ny overskrift ved behov
 
+;; ── Auto-oppdater #+lastmod: ved lagring ────────────────────────
+;; Set "#+lastmod: [inaktivt stempel]" øvst i ei fil, so blir det
+;; oppdatert automatisk kvar gong du lagrar. Berre org-filer, og
+;; berre om nykelordet finst frå før — elles skjer ingenting.
+(setq time-stamp-active t
+      time-stamp-start "#\\+lastmod:[ \t]*"
+      time-stamp-end "$"
+      time-stamp-format "[%Y-%m-%d %a]")
+
+(add-hook 'before-save-hook
+          (lambda ()
+            (when (derived-mode-p 'org-mode)
+              (time-stamp))))
+
 (after! org
   (setq org-todo-keywords
         '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "KILL(k)"))))
 
-;; ── Capture templates ───────────────────────────────────────────
+;; ── Fangst-malar (capture) ──────────────────────────────────────
 (after! org
   (setq org-capture-templates
         '(("t" "Task -> inbox" entry (file "innboks.org")
@@ -54,13 +68,13 @@
            "* TODO %?\n%U")
           ("p" "Private task" entry (file+headline "personleg.org" "Oppgåver")
            "* TODO %?\n%U")
-          ("m" "Møte" entry (file "innboks.org")
+          ("m" "Meeting" entry (file "innboks.org")
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
 (after! org-roam
   (setq org-roam-capture-templates
-        '(("d" "default" plain "%?"
+          '(("d" "default" plain "%?"
            :target (file+head "personleg/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :personleg:\n")
            :unnarrowed t)
@@ -70,15 +84,15 @@
                              "#+title: ${title}\n#+filetags: :jobb:\n")
            :unnarrowed t)
 
-          ;; ── People: one namespace, subtype + role + domain ──────
-          ("f" "folk (person)" plain
+          ;; ── Person: eitt namnerom; subtype + relasjon + domene ───
+          ("f" "person" plain
            "%?"
            :target (file+head
-                    "folk/%<%Y%m%d%H%M%S>-${slug}.org"
+                    "person/%<%Y%m%d%H%M%S>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
-                      "#+filetags: :folk:%^{Type|personleg|jobb|offentleg}:"
+                      "#+filetags: :person:%^{Type|personleg|jobb|offentleg}:"
                       "%^{Relasjon|kollega|ven|familie|mentor|forfattar|speldesignar|musikar|kjenning}:"
                       "%^{Domene|tryggleik|spel|skriving|musikk|fotball|anna}:\n\n"
                       "- Jobbar i :: \n"
@@ -89,7 +103,7 @@
 
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
-           :target (file+head "organisasjonar/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "organisasjon/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :organisasjon:\n")
            :unnarrowed t)
 
@@ -105,19 +119,19 @@
            :unnarrowed t)
 
           ("b" "hobby" plain "%?"
-           :target (file+head "hobbiar/%<%Y%m%d%H%M%S>-${slug}.org"
+           :target (file+head "hobby/%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Type|te|spel|bøker|fotball|tv_film}:\n")
            :unnarrowed t)))
 
-  ;; ── Person finder: filter roam to :folk:-tagged nodes ─────────
-  (defun my/roam-finn-folk ()
-    "Finn eller lag ein person-node (tagga :folk:)."
+  ;; ── Person-finnar: filtrer roam til :person:-tagga nodar ──────
+  (defun my/roam-finn-person ()
+    "Finn eller lag ein person-node (tagga :person:)."
     (interactive)
     (org-roam-node-find
      nil nil
-     (lambda (node) (member "folk" (org-roam-node-tags node)))))
+     (lambda (node) (member "person" (org-roam-node-tags node)))))
 
-  ;; ── Dailies: tasks, groceries, hour schedule ──────────────────
+  ;; ── Dailies: oppgåver, handleliste, timeplan ──────────────────
   (setq org-roam-dailies-directory "dagleg/"
         org-roam-dailies-capture-templates
         `(("d" "default" entry "* %?"
@@ -133,12 +147,14 @@
                                             (number-sequence 7 23) "\n")
                                 "\n\n* Notat\n"))))))
 
-;; ── Keybind for the person finder ────────────────────────────────
+;; ── Tastebinding (keybind) for person-finnaren ──────────────────
+;; NB: IKKJE bruk "f" her — det er Doom sin standard org-roam-node-find.
+;; "p" er ledig under SPC n r og går til person-finnaren.
 (map! :leader
       (:prefix ("n r" . "roam")
-       :desc "Finn folk" "f" #'my/roam-finn-folk))
+       :desc "Find person" "p" #'my/roam-finn-person))
 
-;; ── Agenda views: work / private split ───────────────────────────
+;; ── Agenda-visningar: jobb / privat-deling ───────────────────────
 (after! org-agenda
   (setq org-agenda-custom-commands
         '(("w" "Work"
