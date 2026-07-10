@@ -1,14 +1,14 @@
 ;;; +org.el -*- lexical-binding: t; -*-
-;;; Andrehjerne-konfigurasjon: org-roam, dailies, fangst (capture), agenda.
-;;; Lasta frå config.el via (load! "+org").
+;;; Second brain configuration: org-roam, dailies, capture, agenda.
+;;; Loaded from config.el via (load! "+org").
 
-;; ── Norsk kalender ──────────────────────────────────────────────
+;; ── Norwegian calendar ──────────────────────────────────────────
 (defvar my/norske-dagar
   ["søndag" "måndag" "tysdag" "onsdag" "torsdag" "fredag" "laurdag"]
-  "Norsk dagsnamn, indeksert frå søndag (0).")
+  "Norwegian day names, indexed from Sunday (0).")
 
 (defun my/norske-dag-namn ()
-  "Returner dagens namn på norsk, med stor forbokstav."
+  "Return today's day name in Norwegian, capitalised."
   (capitalize
    (aref my/norske-dagar
          (string-to-number (format-time-string "%w")))))
@@ -19,15 +19,15 @@
       ["Januar" "Februar" "Mars" "April" "Mai" "Juni"
        "Juli" "August" "September" "Oktober" "November" "Desember"])
 
-;; Norske dagsnamn i tidsstempel (org-time-stamp o.l.). NB: krev at
-;; nn_NO.UTF-8 finst på systemet (NixOS: i18n.supportedLocales; WSL:
-;; locale-gen). Manglar locale-en, skjer ingenting — då får du engelsk.
+;; Norwegian day names in timestamps (org-time-stamp etc.). NB: requires
+;; nn_NO.UTF-8 on the system (NixOS: i18n.supportedLocales; WSL:
+;; locale-gen). If the locale is missing, nothing breaks — you get English.
 (setq system-time-locale "nn_NO.UTF-8")
 
-;; ── Agenda og filer ─────────────────────────────────────────────
+;; ── Agenda and files ─────────────────────────────────────────────
 (setq org-directory "~/org/"
-      ;; Roam-rota eksplisitt sett. Capture-mål utan mappe-prefiks landar
-      ;; her; berre jobb/ og dagleg/ er undermapper.
+      ;; Roam root set explicitly. Capture targets without a folder prefix
+      ;; land here; only jobb/ and dagleg/ are subdirectories.
       org-roam-directory "~/org/roam/"
       org-agenda-files (list "~/org/innboks.org"
                              "~/org/jobb.org"
@@ -37,22 +37,22 @@
       org-agenda-start-on-weekday 1)
 
 ;; ── Refile: send single roam TODOs into the agenda files ─────────
-;; Roam blir referanse; einskild-oppgåver kan refilast (SPC m r) til
-;; ei fil agenda ser på. Både overskrifter (maxlevel 3) OG sjølve fila
-;; er gyldige mål, so du kan refile til toppen av personleg.org sjølv
-;; om ho ikkje har ei "Oppgåver"-overskrift enno.
+;; Roam is reference; individual tasks can be refiled (SPC m r) to a
+;; file the agenda sees. Both headings (maxlevel 3) AND the file itself
+;; are valid targets, so you can refile to the top of personleg.org even
+;; if it has no "Oppgåver" heading yet.
 (setq org-refile-targets
       '(("~/org/personleg.org" :maxlevel . 3)
         ("~/org/jobb.org"      :maxlevel . 3)
         ("~/org/innboks.org"   :maxlevel . 3))
-      org-refile-use-outline-path 'file      ; vis fil-namn i mål-stien
-      org-outline-path-complete-in-steps nil ; fullfør heile stien på ein gong
-      org-refile-allow-creating-parent-nodes 'confirm) ; lag ny overskrift ved behov
+      org-refile-use-outline-path 'file      ; show file name in target path
+      org-outline-path-complete-in-steps nil ; complete full path at once
+      org-refile-allow-creating-parent-nodes 'confirm) ; create new heading if needed
 
-;; ── Auto-oppdater #+lastmod: ved lagring ────────────────────────
-;; Set "#+lastmod: [inaktivt stempel]" øvst i ei fil, so blir det
-;; oppdatert automatisk kvar gong du lagrar. Berre org-filer, og
-;; berre om nykelordet finst frå før — elles skjer ingenting.
+;; ── Auto-update #+lastmod: on save ──────────────────────────────
+;; Put "#+lastmod: [inactive timestamp]" at the top of a file, and it
+;; will be updated automatically every time you save. Org files only,
+;; and only if the keyword already exists — otherwise nothing happens.
 (setq time-stamp-active t
       time-stamp-start "#\\+lastmod:[ \t]*"
       time-stamp-end "$"
@@ -67,7 +67,7 @@
   (setq org-todo-keywords
         '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "KILL(k)"))))
 
-;; ── Fangst-malar (capture) ──────────────────────────────────────
+;; ── Capture templates ────────────────────────────────────────────
 (after! org
   (setq org-capture-templates
         '(("t" "Task -> inbox" entry (file "innboks.org")
@@ -80,15 +80,16 @@
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
-;; Mappestruktur — berre to undermapper; alt anna ligg i roam-rota:
-;;   ~/org/roam/jobb/    reint jobb-innhald (flyttbart som eining)
-;;   ~/org/roam/dagleg/  dailies (org-roam-dailies krev eiga mappe)
-;;   ~/org/roam/         alt anna (person, organisasjon, hobby …)
-;; Kategori er TAG, ikkje mappe. Systemet veks på tags utan nye mapper
-;; eller config-endringar. Malane set kategori-taggen automatisk.
+;; Directory structure — only two subdirectories; everything else lives
+;; in the roam root:
+;;   ~/org/roam/jobb/    work-only content (movable as a unit)
+;;   ~/org/roam/dagleg/  dailies (org-roam-dailies requires its own folder)
+;;   ~/org/roam/         everything else (person, organisation, hobby …)
+;; Category is TAG, not folder. The system grows via tags without new
+;; folders or config changes. Templates set the category tag automatically.
 (after! org-roam
   (setq org-roam-capture-templates
-          '(("d" "default" plain "%?"
+        `(("d" "default" plain "%?"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :personleg:\n")
            :unnarrowed t)
@@ -99,12 +100,13 @@
            :unnarrowed t)
 
           ;; ── Person ───────────────────────────────────────────────
-          ;; Type og Relasjon er faste prompt. Relasjon har "ingen" som
-          ;; eksplisitt val — gjev ein rein tag (:ingen:) du kan sortere
-          ;; på. Alle personar ligg i roam-rota; Type-taggen (jobb/
-          ;; personleg/offentleg) gjer skiljet, og my/roam-finn-person
-          ;; filtrerer på :person:-tag, ikkje mappe. Felt: org-roam-tag-add.
-          ("f" "person" plain
+          ;; Category and Relation are fixed prompts. Relation has "ingen"
+          ;; (none) as an explicit choice — gives a clean tag (:ingen:) you
+          ;; can filter on. All persons live in the roam root; the category
+          ;; tag (jobb/personleg/offentleg) makes the distinction, and
+          ;; my/roam-finn-person filters on :person: tag, not folder.
+          ;; Field/domain: org-roam-tag-add.
+          ("p" "person" plain
            "%?"
            :target (file+head
                     "%<%Y%m%d%H%M%S>-${slug}.org"
@@ -117,76 +119,97 @@
                       "* Notat\n"))
            :unnarrowed t)
 
-          ;; ── Organisasjon (tag, ligg i roam-rota) ─────────────────
+          ;; ── Organisation (tag, lives in roam root) ─────────────────
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :organisasjon:\n")
            :unnarrowed t)
 
-          ;; ── Prosjekt (tag, ligg i roam-rota) ─────────────────────
-          ("p" "project" plain
+          ;; ── Project (tag, lives in roam root) ─────────────────────
+          ("j" "project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :prosjekt:\n")
            :unnarrowed t)
 
-          ;; ── Heimelab (tag, ligg i roam-rota) ─────────────────────
-          ("h" "homelab" plain "%?"
+          ;; ── Homelab (tag, lives in roam root) ─────────────────────
+          ("l" "homelab" plain "%?"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :heimelab:personleg:\n")
            :unnarrowed t)
 
-          ;; ── Hobby (tag, ligg i roam-rota) ────────────────────────
-          ("b" "hobby" plain "%?"
+          ;; ── Hobby (tag, lives in roam root) ────────────────────────
+          ("h" "hobby" plain "%?"
            :target (file+head "%<%Y%m%d%H%M%S>-${slug}.org"
                               "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Kategori|te|spel|bøker|fotball|tv_film}:\n")
            :unnarrowed t)
 
-          ;; ── Te (malinnhald i ~/org/mal/te.org) ───────────────────
+          ;; ── Tea (template body in ~/org/mal/te.org) ───────────────
+          ;; One PROPERTIES drawer at the top: org-roam inserts :ID: into
+          ;; the existing drawer (because head starts with :PROPERTIES:),
+          ;; so metadata and ID share the drawer. Template file has body only.
           ("t" "tea" plain
            (file "~/org/mal/te.org")
            :target (file+head
                     "%<%Y%m%d%H%M%S>-${slug}.org"
-                    "#+title: ${title}\n#+filetags: :te:hobby:personleg:%^{Kategori|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n")
+                    ,(concat
+                      ":PROPERTIES:\n"
+                      ":ÅRGANG: %^{Årgang (år, t.d. 2026)}\n"
+                      ":SESONG: %^{Sesong|vår|sommar|haust|vinter}\n"
+                      ":KJØPT_FRÅ: %^{Vendor}\n"
+                      ":PRIS: %^{Pris (kr/100g)}\n"
+                      ":VURDERING:\n"
+                      ":END:\n"
+                      "#+title: ${title}\n"
+                      "#+filetags: :te:hobby:personleg:%^{Kategori|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n"))
            :unnarrowed t)
 
-          ;; ── Spel (malinnhald i ~/org/mal/spel.org) ───────────────
-          ;; Kategori = format (dataspel/brettspel) som prompt. Sjanger
-          ;; legg du til sjølv med org-roam-tag-add (fri tag, kryssar
-          ;; formata). Utviklar/publisher → organisasjon-node,
-          ;; speldesignar → person-node i malfila.
-          ("s" "game" plain
+          ;; ── Games (template body in ~/org/mal/spel.org) ───────────
+          ;; Category = format (dataspel/brettspel) as prompt. Genre,
+          ;; game mode and platform are added manually with org-roam-tag-add
+          ;; (free tags, cross formats). Multiple tags per game is natural.
+          ;; STARTA/VURDERING are empty, filled later.
+          ;; One drawer at top (ID + metadata share it); template file = body.
+          ("g" "game" plain
            (file "~/org/mal/spel.org")
            :target (file+head
                     "%<%Y%m%d%H%M%S>-${slug}.org"
-                    "#+title: ${title}\n#+filetags: :spel:hobby:personleg:%^{Kategori|dataspel|brettspel}:\n")
+                    ,(concat
+                      ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:STARTA:\n:VURDERING:\n:END:\n"
+                      "#+title: ${title}\n"
+                      "#+filetags: :spel:hobby:personleg:%^{Kategori|dataspel|brettspel}:\n"))
            :unnarrowed t)
 
-          ;; ── Bøker (malinnhald i ~/org/mal/boker.org) ─────────────
-          ;; Hovudskilje sakprosa/skjønnlitteratur som prompt; finare form
-          ;; (fagbok, dikt, teikneserie …) som frie tags (org-roam-tag-add).
-          ;; Forfattar lenkast til person-node i malfila.
-          ("k" "book" plain
+          ;; ── Books (template body in ~/org/mal/boker.org) ───────────
+          ;; Main split sakprosa/skjønnlitteratur as prompt; finer form
+          ;; (fagbok, dikt, teikneserie …) as free tags (org-roam-tag-add).
+          ;; SIDER is a prompt — press RET if you don't have the book yet;
+          ;; fill later with org-set-property. STARTA/FERDIG/VURDERING empty.
+          ;; One drawer at top (ID + metadata share it); template file = body.
+          ("b" "book" plain
            (file "~/org/mal/boker.org")
            :target (file+head
                     "%<%Y%m%d%H%M%S>-${slug}.org"
-                    "#+title: ${title}\n#+filetags: :bøker:hobby:personleg:%^{Kategori|sakprosa|skjønnlitteratur}:\n")
+                    ,(concat
+                      ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:SIDER: %^{Sidetal}\n:STARTA:\n:FERDIG:\n:VURDERING:\n:END:\n"
+                      "#+title: ${title}\n"
+                      "#+filetags: :bøker:hobby:personleg:%^{Kategori|sakprosa|skjønnlitteratur}:\n"))
            :unnarrowed t)))
 
-  ;; ── Person-finnar: filtrer roam til :person:-tagga nodar ──────
+  ;; ── Person finder: filter roam to :person:-tagged nodes ──────────
   (defun my/roam-finn-person ()
-    "Finn eller lag ein person-node (tagga :person:)."
+    "Find or create a person node (tagged :person:)."
     (interactive)
     (org-roam-node-find
      nil nil
      (lambda (node) (member "person" (org-roam-node-tags node)))))
 
-  ;; ── Tag-oversikt: list alle tags som finst i databasen ────────
-  ;; Genererer lista frå roam-db-en, so ho er ALLTID korrekt — inga
-  ;; manuell vedlikehald. Vel ein tag for å sjå alle nodar med han.
+  ;; ── Tag overview: list all tags in the database ────────────────
+  ;; Generates the list from the roam db, so it is ALWAYS correct — no
+  ;; manual maintenance. Select a tag to see all nodes with it.
   (defun my/roam-tag-oversikt ()
-    "Vis alle roam-tags med tal på nodar; vel ein for å filtrere."
+    "Show all roam tags with node counts; select one to filter."
     (interactive)
     (let* ((tags (org-roam-db-query
                   [:select [tag (funcall count tag)]
@@ -200,7 +223,7 @@
        (lambda (node)
          (member (car (split-string val " ")) (org-roam-node-tags node))))))
 
-  ;; ── Dailies: oppgåver, handleliste, timeplan ──────────────────
+  ;; ── Dailies: tasks, shopping list, time plan ───────────────────
   (setq org-roam-dailies-directory "dagleg/"
         org-roam-dailies-capture-templates
         `(("d" "default" entry "* %?"
@@ -216,14 +239,14 @@
                                             (number-sequence 7 23) "\n")
                                 "\n\n* Notat\n"))))))
 
-;; ── Tastebinding (keybind) for person-finnaren ──────────────────
-;; NB: IKKJE bruk "f" her — det er Doom sin standard org-roam-node-find.
-;; "p" er ledig under SPC n r og går til person-finnaren.
+;; ── Keybinding for person finder ────────────────────────────────
+;; NB: Do NOT use "f" here — that is Doom's default org-roam-node-find.
+;; "p" is free under SPC n r and goes to the person finder.
 (map! :leader
       (:prefix ("n r" . "roam")
        :desc "Find person" "p" #'my/roam-finn-person))
 
-;; ── Agenda-visningar: jobb / privat-deling ───────────────────────
+;; ── Agenda views: work / private split ───────────────────────────
 (after! org-agenda
   (setq org-agenda-custom-commands
         '(("w" "Work"
