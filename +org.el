@@ -28,10 +28,10 @@
 ;; Flat structure for Orgzly compatibility: all org files live directly
 ;; in ~/org/. Fixed files use __ prefix (sorts to top, clearly system
 ;; files). Roam notes use YYYYMMDD-slug.org. Dailies use YYYY-MM-DD.org
-;; directly in root (Orgzly can only read root). Roam work notes live in
-;; roam-jobb/ (subdirectory, invisible to Orgzly — no work on private
-;; phone). Templates live in mal/ (also subdirectory, invisible to Orgzly).
-;; org-roam indexes everything in ~/org/ EXCEPT __-prefixed files and mal/.
+;; in dagleg/ subdirectory (Orgzly reads subdirectories). Roam work notes
+;; live in roam-jobb/ (subdirectory, invisible to Orgzly — no work on
+;; private phone). Templates live in mal/ (subdirectory, excluded from
+;; roam + invisible to Orgzly).
 ;;
 ;; NB: org-roam matches org-roam-file-exclude-regexp against the path
 ;; RELATIVE to org-roam-directory (no leading slash) — hence "^__" and
@@ -41,7 +41,7 @@
 (setq org-directory "~/org/"
       org-roam-directory "~/org/"
       org-roam-file-exclude-regexp '("^__" "^mal/")
-      org-roam-dailies-directory "./"
+      org-roam-dailies-directory "dagleg/"
       org-agenda-files (list "~/org/__innboks.org"
                              "~/org/__jobb.org"
                              "~/org/__personleg.org"
@@ -73,6 +73,7 @@
 ;; Put "#+lastmod: [inactive timestamp]" at the top of a file, and it
 ;; will be updated automatically every time you save. Org files only,
 ;; and only if the keyword already exists — otherwise nothing happens.
+;; All roam capture templates include #+lastmod: so it works everywhere.
 (setq time-stamp-active t
       time-stamp-start "#\\+lastmod:[ \t]*"
       time-stamp-end "$"
@@ -83,14 +84,12 @@
             (when (derived-mode-p 'org-mode)
               (time-stamp))))
 
-;; ── TODO keywords ────────────────────────────────────────────────
-;; Strikethrough (+text+) for cancelled wishlist items works out of the
-;; box via org-fontify-emphasized-text (default t) — no extra setting
-;; needed. (An earlier org-fontify-strikethrough setting was removed:
-;; that variable does not exist in org-mode.)
+;; ── TODO keywords and strikethrough ─────────────────────────────
+;; Strikethrough enables +text+ rendering for cancelled wishlist items.
 (after! org
   (setq org-todo-keywords
-        '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "KILL(k)"))))
+        '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "KILL(k)"))
+        org-fontify-strikethrough t))
 
 ;; ── Capture templates (flat files) ──────────────────────────────
 (after! org
@@ -103,33 +102,42 @@
            "* TODO %?\n%U")
           ("m" "Meeting" entry (file "__innboks.org")
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n")
-          ;; ── Ønskeliste ───────────────────────────────────────────
+          ;; ── Ønskeliste ────────────────────────────────────────────
           ;; Adds a TODO item to __onskeliste.org under a chosen category
           ;; heading. my/onskeliste-finn-kategori positions point and
           ;; creates the heading (and file headers) if needed.
-          ;; (ASCII filename by design — safe across Android/SAF/git.)
           ("W" "Ønskeliste" entry
            (file+function "~/org/__onskeliste.org" my/onskeliste-finn-kategori)
            "* TODO %^{Tittel}\n:PROPERTIES:\n:PRIS: %^{Pris}\n:LENKJE: %^{Lenkje}\n:LAGT_TIL: %U\n:END:\n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
 ;; Directory structure — flat for Orgzly compatibility:
-;;   ~/org/                  roam root (all personal notes + dailies)
+;;   ~/org/                  roam root (all personal notes)
+;;   ~/org/dagleg/           dailies (subdir, readable by Orgzly)
 ;;   ~/org/roam-jobb/        work-only roam notes (subdir, invisible to Orgzly)
 ;;   ~/org/mal/              template files (subdir, excluded from roam + Orgzly)
 ;;   ~/org/__*.org           fixed files (agenda, ønskeliste — excluded from roam)
 ;; Category is TAG, not folder. The system grows via tags without new
 ;; folders or config changes. Templates set the category tag automatically.
+;; All templates include #+lastmod: so the before-save-hook can track
+;; when each note was last edited — important for reference documents
+;; that may become outdated.
 (after! org-roam
   (setq org-roam-capture-templates
         `(("d" "default" plain "%?"
            :target (file+head "%<%Y%m%d>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :personleg:\n")
+                              ,(concat
+                                "#+title: ${title}\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                                "#+filetags: :personleg:\n"))
            :unnarrowed t)
 
           ("w" "work note" plain "%?"
            :target (file+head "roam-jobb/%<%Y%m%d>-${slug}.org"
-                             "#+title: ${title}\n#+filetags: :jobb:\n")
+                             ,(concat
+                               "#+title: ${title}\n"
+                               "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                               "#+filetags: :jobb:\n"))
            :unnarrowed t)
 
           ;; ── Person ───────────────────────────────────────────────
@@ -146,6 +154,7 @@
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
                       "#+filetags: :person:%^{Kategori|personleg|jobb|offentleg}:"
                       "%^{Relasjon|familie|ven|kjenning|kollega|ingen}:\n\n"
                       "- Kontekst :: \n\n"
@@ -156,26 +165,38 @@
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
            :target (file+head "%<%Y%m%d>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :organisasjon:\n")
+                              ,(concat
+                                "#+title: ${title}\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                                "#+filetags: :organisasjon:\n"))
            :unnarrowed t)
 
           ;; ── Project (tag, lives in roam root) ─────────────────────
           ("j" "project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
            :target (file+head "%<%Y%m%d>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :prosjekt:\n")
+                              ,(concat
+                                "#+title: ${title}\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                                "#+filetags: :prosjekt:\n"))
            :unnarrowed t)
 
           ;; ── Homelab (tag, lives in roam root) ─────────────────────
           ("l" "homelab" plain "%?"
            :target (file+head "%<%Y%m%d>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :heimelab:personleg:\n")
+                              ,(concat
+                                "#+title: ${title}\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                                "#+filetags: :heimelab:personleg:\n"))
            :unnarrowed t)
 
           ;; ── Hobby (tag, lives in roam root) ────────────────────────
           ("h" "hobby" plain "%?"
            :target (file+head "%<%Y%m%d>-${slug}.org"
-                              "#+title: ${title}\n#+filetags: :hobby:personleg:%^{Kategori|te|spel|bøker|fotball|tv_film}:\n")
+                              ,(concat
+                                "#+title: ${title}\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                                "#+filetags: :hobby:personleg:%^{Kategori|te|spel|bøker|fotball|tv_film}:\n"))
            :unnarrowed t)
 
           ;; ── Tea (template body in ~/org/mal/te.org) ───────────────
@@ -195,6 +216,7 @@
                       ":VURDERING:\n"
                       ":END:\n"
                       "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
                       "#+filetags: :te:hobby:personleg:%^{Kategori|oolong|kvit|svart|grøn|gul|pu-erh|urte}:%^{Land|kina|vietnam|india|japan|taiwan|nepal}:\n"))
            :unnarrowed t)
 
@@ -211,6 +233,7 @@
                     ,(concat
                       ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:STARTA:\n:VURDERING:\n:END:\n"
                       "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
                       "#+filetags: :spel:hobby:personleg:%^{Kategori|dataspel|brettspel}:\n"))
            :unnarrowed t)
 
@@ -227,6 +250,7 @@
                     ,(concat
                       ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:SIDER: %^{Sidetal}\n:STARTA:\n:FERDIG:\n:VURDERING:\n:END:\n"
                       "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
                       "#+filetags: :bøker:hobby:personleg:%^{Kategori|sakprosa|skjønnlitteratur}:\n"))
            :unnarrowed t)))
 
@@ -257,7 +281,7 @@
          (member (car (split-string val " ")) (org-roam-node-tags node))))))
 
   ;; ── Dailies: tasks, shopping list, time plan ───────────────────
-  ;; Dailies land directly in ~/org/ ("./" = the roam root).
+  ;; Dailies land in ~/org/dagleg/ (subdirectory, readable by Orgzly).
   ;; Filename: YYYY-MM-DD.org (e.g. 2026-07-10.org).
   ;; NB: daily checkboxes are NOT in the agenda (only __ files are
   ;; agenda files) — by design; tasks that matter get refiled.
@@ -265,7 +289,8 @@
         `(("d" "default" entry "* %?"
            :target (file+head "%<%Y-%m-%d>.org"
                               ,(concat
-                                "#+title: %<%Y-%m-%d> %(my/norske-dag-namn)\n\n"
+                                "#+title: %<%Y-%m-%d> %(my/norske-dag-namn)\n"
+                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n\n"
                                 "* Dagsmål\n- [ ] \n\n"
                                 "* Handleliste\n- [ ] \n\n"
                                 "* Dagsplan\n"
@@ -302,10 +327,9 @@ headers (#+title, #+filetags, #+lastmod) if the buffer is empty."
       (insert (format "* %s\n" cat))
       (goto-char (point-max)))))
 
-;; my/onskeliste-sorter: sorts entries under each top-level heading by
-;; TODO state (?o = TODO order in org-sort-entries; ?s would be
-;; SCHEDULED timestamps, which wishlist items don't have). TODO items
-;; rise to the top; DONE/KILL sink to the bottom. Run periodically.
+;; my/onskeliste-sorter: sorts entries under each top-level heading by TODO
+;; state (?o = TODO order in org-sort-entries). TODO items rise to the top;
+;; DONE/KILL sink to the bottom. Run periodically to keep the file tidy.
 
 (defun my/onskeliste-sorter ()
   "Sort all top-level headings in __onskeliste.org by TODO state.
@@ -318,24 +342,24 @@ each category."
      (org-sort-entries nil ?o))
    "LEVEL=1" 'file))
 
-;; ── Dired: hide timestamped files in ~/org ──────────────────────
-;; Hides roam notes (old 14-digit, new 8-digit) and dailies from Dired
-;; listings, keeping the directory view clean. Only active inside
-;; org-roam-directory. Toggle with M-o (dired-omit-mode) to see them.
-;; (require 'dired-x) inside the function guarantees dired-omit-files
-;; is defined regardless of load order.
-(defun my/org-dired-omit ()
-  "Enable omit-mode with roam patterns, only in the org directory."
-  (require 'dired-x)
-  (when (file-in-directory-p default-directory org-roam-directory)
-    (setq-local dired-omit-files
-                (concat dired-omit-files
-                        "\\|^[0-9]\\{8\\}\\(T[0-9]\\{4\\}\\)?-" ; 8-digit (+opt time)
-                        "\\|^[0-9]\\{14\\}-"                    ; old 14-digit
-                        "\\|^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}\\.org$")) ; dailies
-    (dired-omit-mode 1)))
-
-(add-hook 'dired-mode-hook #'my/org-dired-omit)
+;; ── Dired: hide timestamped files in ~/org (DISABLED) ───────────
+;; Commented out for now — dailies live in dagleg/ so root only has
+;; roam notes + __-prefixed fixed files, which is manageable without
+;; omit. Re-enable later if root becomes too cluttered.
+;; Toggle with M-o (dired-omit-mode) to see hidden files if re-enabled.
+;;
+;; (defun my/org-dired-omit ()
+;;   "Enable omit-mode with roam patterns, only in the org directory."
+;;   (require 'dired-x)
+;;   (when (file-in-directory-p default-directory org-roam-directory)
+;;     (setq-local dired-omit-files
+;;                 (concat dired-omit-files
+;;                         "\\|^[0-9]\\{8\\}\\(T[0-9]\\{4\\}\\)?-" ; 8-digit (+opt time)
+;;                         "\\|^[0-9]\\{14\\}-"                    ; old 14-digit
+;;                         "\\|^[0-9]\\{4\\}-[0-9]\\{2\\}-[0-9]\\{2\\}\\.org$")) ; dailies
+;;     (dired-omit-mode 1)))
+;;
+;; (add-hook 'dired-mode-hook #'my/org-dired-omit)
 
 ;; ── Keybinding for person finder ────────────────────────────────
 ;; NB: Do NOT use "f" here — that is Doom's default org-roam-node-find.
