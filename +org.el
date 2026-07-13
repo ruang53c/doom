@@ -94,20 +94,20 @@
 ;; ── Capture templates (flat files) ──────────────────────────────
 (after! org
   (setq org-capture-templates
-        '(("t" "Task -> inbox" entry (file "__innboks.org")
+        '(("t" "Task -> inbox" entry (file "innboks.org")
            "* TODO %?\n%U\n%i")
-          ("w" "Work task" entry (file+headline "__jobb.org" "Oppgåver")
+          ("w" "Work task" entry (file+headline "jobb.org" "Oppgåver")
            "* TODO %?\n%U")
-          ("p" "Private task" entry (file+headline "__personleg.org" "Oppgåver")
+          ("p" "Private task" entry (file+headline "personleg.org" "Oppgåver")
            "* TODO %?\n%U")
-          ("m" "Meeting" entry (file "__innboks.org")
+          ("m" "Meeting" entry (file "innboks.org")
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n")
           ;; ── Ønskeliste ────────────────────────────────────────────
           ;; Adds a TODO item to __onskeliste.org under a chosen category
           ;; heading. my/onskeliste-finn-kategori positions point and
           ;; creates the heading (and file headers) if needed.
           ("W" "Ønskeliste" entry
-           (file+function "~/org/__onskeliste.org" my/onskeliste-finn-kategori)
+           (file+function "~/org/onskeliste.org" my/onskeliste-finn-kategori)
            "* TODO %^{Tittel}\n:PROPERTIES:\n:PRIS: %^{Pris}\n:LENKJE: %^{Lenkje}\n:LAGT_TIL: %U\n:END:\n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
@@ -125,7 +125,7 @@
 (after! org-roam
   (setq org-roam-capture-templates
         `(("d" "default" plain "%?"
-           :target (file+head "%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
                                 "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -133,7 +133,7 @@
            :unnarrowed t)
 
           ("w" "work note" plain "%?"
-           :target (file+head "roam-jobb/%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat-jobb/%<%Y%m%d>-${slug}.org"
                              ,(concat
                                "#+title: ${title}\n"
                                "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -150,7 +150,7 @@
           ("p" "person" plain
            "%?"
            :target (file+head
-                    "%<%Y%m%d>-${slug}.org"
+                    "%notat/<%Y%m%d>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
@@ -164,7 +164,7 @@
           ;; ── Organisation (tag, lives in roam root) ─────────────────
           ("o" "organisation" plain
            "- Føremål: %?\n- Overordna: \n"
-           :target (file+head "%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
                                 "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -174,7 +174,7 @@
           ;; ── Project (tag, lives in roam root) ─────────────────────
           ("j" "project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
-           :target (file+head "%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
                                 "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -183,7 +183,7 @@
 
           ;; ── Homelab (tag, lives in roam root) ─────────────────────
           ("l" "homelab" plain "%?"
-           :target (file+head "%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
                                 "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -192,7 +192,7 @@
 
           ;; ── Hobby (tag, lives in roam root) ────────────────────────
           ("h" "hobby" plain "%?"
-           :target (file+head "%<%Y%m%d>-${slug}.org"
+           :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
                                 "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
@@ -206,7 +206,7 @@
           ("t" "tea" plain
            (file "~/org/mal/te.org")
            :target (file+head
-                    "%<%Y%m%d>-${slug}.org"
+                    "notat/%<%Y%m%d>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n"
                       ":ÅRGANG: %^{Årgang (år, t.d. 2026)}\n"
@@ -229,7 +229,7 @@
           ("g" "game" plain
            (file "~/org/mal/spel.org")
            :target (file+head
-                    "%<%Y%m%d>-${slug}.org"
+                    "notat/%<%Y%m%d>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:STARTA:\n:VURDERING:\n:END:\n"
                       "#+title: ${title}\n"
@@ -246,7 +246,7 @@
           ("b" "book" plain
            (file "~/org/mal/boker.org")
            :target (file+head
-                    "%<%Y%m%d>-${slug}.org"
+                    "notat/%<%Y%m%d>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:UTGITT: %^{Utgitt (fyrste utgjeving, år)}\n:SIDER: %^{Sidetal}\n:STARTA:\n:FERDIG:\n:VURDERING:\n:END:\n"
                       "#+title: ${title}\n"
