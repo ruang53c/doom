@@ -45,13 +45,14 @@
 (setq org-directory "~/org/"
       org-roam-directory "~/org/"
       org-roam-file-exclude-regexp
-      '("^\\(innboks\\|jobb\\|personleg\\|kalender\\|onskeliste\\)\\.org$"
+      '("^\\(innboks\\|jobb\\|personleg\\|kalender\\|onskeliste\\|bursdagar\\)\\.org$"
         "^mal/")
       org-roam-dailies-directory "dagleg/"
       org-agenda-files (list "~/org/innboks.org"
                              "~/org/jobb.org"
                              "~/org/personleg.org"
-                             "~/org/kalender.org")
+                             "~/org/kalender.org"
+                             "~/org/bursdagar.org")
       org-log-done 'time
       org-agenda-start-on-weekday 1)
 
@@ -356,6 +357,58 @@
        (lambda (node)
          (member (car (split-string val " ")) (org-roam-node-tags node))))))
 
+  ;; ── Bursdagar til agenda ───────────────────────────────────────
+  ;; Roam person-nodar har eit :BURSDAG:-property, men roam er ikkje ei
+  ;; agenda-fil, so bursdagane dukkar ikkje opp av seg sjølv. Denne
+  ;; funksjonen les alle person-nodar som har BÅDE :BURSDAG: OG
+  ;; :personleg:-tag, og genererer ~/org/bursdagar.org med eit årleg
+  ;; repeterande stempel per bursdag. Den fila er ei agenda-fil (lagt til
+  ;; i org-agenda-files), so bursdagane viser i agendaen kvart år.
+  ;;
+  ;; :BURSDAG: må vere på forma YYYY-MM-DD (t.d. 1985-03-14). Rader med
+  ;; tomt eller ugyldig format blir hoppa over (med ei melding).
+  ;;
+  ;; Køyr på nytt når du har lagt til/endra bursdagar: M-x my/bursdagar-generer.
+  ;; Jobb-kontaktar (utan :personleg:-tag) blir med vilje utelatne.
+  (defun my/bursdagar-generer ()
+    "Generer ~/org/bursdagar.org frå :BURSDAG: på :personleg: person-nodar."
+    (interactive)
+    (let* ((rader (org-roam-db-query
+                   [:select [nodes:title nodes:id]
+                    :from nodes]))
+           (linjer '())
+           (hoppa 0))
+      (dolist (rad rader)
+        (let* ((tittel (nth 0 rad))
+               (id (nth 1 rad))
+               (node (org-roam-node-from-id id))
+               (tags (and node (org-roam-node-tags node)))
+               (bursdag (and node
+                             (cdr (assoc "BURSDAG"
+                                         (org-roam-node-properties node))))))
+          (when (and tags
+                     (member "person" tags)
+                     (member "personleg" tags)
+                     bursdag
+                     (not (string-empty-p (string-trim bursdag))))
+            (if (string-match "\\`\\([0-9]\\{4\\}\\)-\\([0-9]\\{2\\}\\)-\\([0-9]\\{2\\}\\)\\'"
+                              (string-trim bursdag))
+                (push (format "* Bursdag: %s\n<%s +1y>\n"
+                              tittel
+                              (string-trim bursdag))
+                      linjer)
+              (setq hoppa (1+ hoppa))
+              (message "Hoppa over ugyldig BURSDAG for %s: %s" tittel bursdag)))))
+      (with-temp-file "~/org/bursdagar.org"
+        (insert "#+title: Bursdagar\n")
+        (insert "#+filetags: :bursdag:\n")
+        (insert "# Autogenerert av my/bursdagar-generer — IKKJE rediger for hand.\n\n")
+        (dolist (l (nreverse linjer))
+          (insert l "\n")))
+      (message "bursdagar.org: %d bursdagar%s"
+               (length linjer)
+               (if (> hoppa 0) (format ", %d hoppa over" hoppa) ""))))
+
   ;; ── Frist-peikar: push a deadline for a work note into the agenda ──
   ;; Work notes live in notat-jobb/ (gitignored, not an agenda file), so
   ;; their deadlines don't show in the agenda. This creates a GENERIC
@@ -476,7 +529,8 @@ each category."
 (map! :leader
       (:prefix ("n r" . "roam")
        :desc "Find person"   "p" #'my/roam-finn-person
-       :desc "Frist -> jobb" "F" #'my/jobb-frist-peikar))
+       :desc "Frist -> jobb" "F" #'my/jobb-frist-peikar
+       :desc "Bursdagar"     "B" #'my/bursdagar-generer))
 
 ;; ── Agenda views: work / private split ───────────────────────────
 (after! org-agenda
