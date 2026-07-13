@@ -138,14 +138,6 @@
                                 "#+filetags: :personleg:\n"))
            :unnarrowed t)
 
-          ("w" "work note" plain "%?"
-           :target (file+head "notat-jobb/%<%Y%m%d>-${slug}.org"
-                             ,(concat
-                               "#+title: ${title}\n"
-                               "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
-                               "#+filetags: :jobb:\n"))
-           :unnarrowed t)
-
           ;; ── Person ───────────────────────────────────────────────
           ;; Category and Relation are fixed prompts. Relation has "ingen"
           ;; (none) as an explicit choice — gives a clean tag (:ingen:) you
@@ -264,6 +256,15 @@
           ;; local only). Body in mal/ (public template, no sensitive data).
           ;; Persons (prosjektleiar, deltakarar) link to normal person
           ;; nodes in notat/ (contact info is public per organisation).
+
+          ;; ── Work note: general work reference (arkitektur, system) ──
+          ("w" "work note" plain "%?"
+           :target (file+head "notat-jobb/%<%Y%m%d>-${slug}.org"
+                             ,(concat
+                               "#+title: ${title}\n"
+                               "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                               "#+filetags: :jobb:\n"))
+           :unnarrowed t)
 
           ;; ── Arbeidssak: sak / prosjekt / anskaffing ────────────────
           ;; One category prompt splits the three. Sak has no project lead
