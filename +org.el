@@ -25,46 +25,52 @@
 (setq system-time-locale "nn_NO.UTF-8")
 
 ;; ── Agenda and files ─────────────────────────────────────────────
-;; Flat structure for Orgzly compatibility: all org files live directly
-;; in ~/org/. Fixed files use __ prefix (sorts to top, clearly system
-;; files). Roam notes use YYYYMMDD-slug.org. Dailies use YYYY-MM-DD.org
-;; in dagleg/ subdirectory (Orgzly reads subdirectories). Roam work notes
-;; live in roam-jobb/ (subdirectory, invisible to Orgzly — no work on
-;; private phone). Templates live in mal/ (subdirectory, excluded from
-;; roam + invisible to Orgzly).
+;; Folder structure (Orgzly skips only folders with "roam" in the name,
+;; so ordinary subfolders sync fine to the phone):
+;;   ~/org/                agenda + system files (jobb.org, personleg.org,
+;;                         innboks.org, kalender.org, onskeliste.org)
+;;   ~/org/notat/          personal roam notes
+;;   ~/org/notat-jobb/     work roam notes (roam-indexed for backlinks,
+;;                         but gitignored — stays local, never pushed)
+;;   ~/org/dagleg/         dailies (YYYY-MM-DD.org)
+;;   ~/org/mal/            template bodies (excluded from roam)
+;; Category is TAG, not folder.
 ;;
-;; NB: org-roam matches org-roam-file-exclude-regexp against the path
-;; RELATIVE to org-roam-directory (no leading slash) — hence "^__" and
-;; "^mal/", not "/__" and "/mal/". A list of regexps is accepted and
-;; easier to read than one big alternation.
-;; Verify with: (org-roam-file-p "~/org/__innboks.org") => nil
+;; Agenda/system files live in ~/org/ root and must be EXCLUDED from roam
+;; (they are task lists, not knowledge notes). org-roam matches
+;; org-roam-file-exclude-regexp against the path RELATIVE to
+;; org-roam-directory (no leading slash) — so agenda files are excluded by
+;; name, and templates by the "^mal/" prefix.
+;; Verify with: (org-roam-file-p "~/org/jobb.org") => nil
 (setq org-directory "~/org/"
       org-roam-directory "~/org/"
-      org-roam-file-exclude-regexp '("^__" "^mal/")
+      org-roam-file-exclude-regexp
+      '("^\\(innboks\\|jobb\\|personleg\\|kalender\\|onskeliste\\)\\.org$"
+        "^mal/")
       org-roam-dailies-directory "dagleg/"
-      org-agenda-files (list "~/org/__innboks.org"
-                             "~/org/__jobb.org"
-                             "~/org/__personleg.org"
-                             "~/org/__kalender.org")
+      org-agenda-files (list "~/org/innboks.org"
+                             "~/org/jobb.org"
+                             "~/org/personleg.org"
+                             "~/org/kalender.org")
       org-log-done 'time
       org-agenda-start-on-weekday 1)
 
-;; NB: the __ agenda files must exist before the first org-agenda run,
-;; or Emacs will prompt about non-existent agenda files on every new
-;; machine. Create them once (with #+title:) and commit them:
-;;   for f in __innboks __jobb __personleg __kalender __onskeliste; do
+;; NB: the agenda files must exist before the first org-agenda run, or
+;; Emacs will prompt about non-existent agenda files on every new machine.
+;; Create them once (with #+title:) and commit them:
+;;   for f in innboks jobb personleg kalender onskeliste; do
 ;;     [ -e ~/org/$f.org ] || printf '#+title: %s\n' "$f" > ~/org/$f.org
 ;;   done
 
 ;; ── Refile: send single roam TODOs into the agenda files ─────────
 ;; Roam is reference; individual tasks can be refiled (SPC m r) to a
 ;; file the agenda sees. Both headings (maxlevel 3) AND the file itself
-;; are valid targets, so you can refile to the top of __personleg.org even
+;; are valid targets, so you can refile to the top of personleg.org even
 ;; if it has no "Oppgåver" heading yet.
 (setq org-refile-targets
-      '(("~/org/__personleg.org" :maxlevel . 3)
-        ("~/org/__jobb.org"      :maxlevel . 3)
-        ("~/org/__innboks.org"   :maxlevel . 3))
+      '(("~/org/personleg.org" :maxlevel . 3)
+        ("~/org/jobb.org"      :maxlevel . 3)
+        ("~/org/innboks.org"   :maxlevel . 3))
       org-refile-use-outline-path 'file      ; show file name in target path
       org-outline-path-complete-in-steps nil ; complete full path at once
       org-refile-allow-creating-parent-nodes 'confirm) ; create new heading if needed
@@ -103,7 +109,7 @@
           ("m" "Meeting" entry (file "innboks.org")
            "* Møte: %? :møte:\n%U\n- Deltakarar: \n")
           ;; ── Ønskeliste ────────────────────────────────────────────
-          ;; Adds a TODO item to __onskeliste.org under a chosen category
+          ;; Adds a TODO item to onskeliste.org under a chosen category
           ;; heading. my/onskeliste-finn-kategori positions point and
           ;; creates the heading (and file headers) if needed.
           ("W" "Ønskeliste" entry
@@ -111,12 +117,12 @@
            "* TODO %^{Tittel}\n:PROPERTIES:\n:PRIS: %^{Pris}\n:LENKJE: %^{Lenkje}\n:LAGT_TIL: %U\n:END:\n"))))
 
 ;; ── Org-roam ────────────────────────────────────────────────────
-;; Directory structure — flat for Orgzly compatibility:
-;;   ~/org/                  roam root (all personal notes)
-;;   ~/org/dagleg/           dailies (subdir, readable by Orgzly)
-;;   ~/org/roam-jobb/        work-only roam notes (subdir, invisible to Orgzly)
-;;   ~/org/mal/              template files (subdir, excluded from roam + Orgzly)
-;;   ~/org/__*.org           fixed files (agenda, ønskeliste — excluded from roam)
+;; Directory structure:
+;;   ~/org/notat/            personal roam notes
+;;   ~/org/notat-jobb/       work roam notes (indexed for backlinks, gitignored)
+;;   ~/org/dagleg/           dailies
+;;   ~/org/mal/              template bodies (excluded from roam)
+;;   ~/org/*.org             agenda + system files (excluded from roam by name)
 ;; Category is TAG, not folder. The system grows via tags without new
 ;; folders or config changes. Templates set the category tag automatically.
 ;; All templates include #+lastmod: so the before-save-hook can track
@@ -150,7 +156,7 @@
           ("p" "person" plain
            "%?"
            :target (file+head
-                    "%notat/<%Y%m%d>-${slug}.org"
+                    "notat/%<%Y%m%d>-${slug}.org"
                     ,(concat
                       ":PROPERTIES:\n:EPOST:\n:TLF:\n:BURSDAG:\n:END:\n"
                       "#+title: ${title}\n"
@@ -191,7 +197,7 @@
            :unnarrowed t)
 
           ;; ── Hobby (tag, lives in roam root) ────────────────────────
-          ("h" "hobby" plain "%?"
+          ("y" "hobby" plain "%?"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
@@ -252,6 +258,75 @@
                       "#+title: ${title}\n"
                       "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
                       "#+filetags: :bøker:hobby:personleg:%^{Kategori|sakprosa|skjønnlitteratur}:\n"))
+           :unnarrowed t)
+
+          ;; ═══ JOBB — all templates write to notat-jobb/ (gitignored, ═══
+          ;; local only). Body in mal/ (public template, no sensitive data).
+          ;; Persons (prosjektleiar, deltakarar) link to normal person
+          ;; nodes in notat/ (contact info is public per organisation).
+
+          ;; ── Arbeidssak: sak / prosjekt / anskaffing ────────────────
+          ;; One category prompt splits the three. Sak has no project lead
+          ;; (leave blank); prosjekt/anskaffing link prosjektleiar to a
+          ;; person node. Status is a tag (pågår/venter/avslutta), updated
+          ;; with org-roam-tag-add. Title convention: "Sakstittel (SAKSNR)".
+          ("c" "case" plain
+           (file "~/org/mal/sak.org")
+           :target (file+head
+                    "notat-jobb/%<%Y%m%d>-${slug}.org"
+                    ,(concat
+                      ":PROPERTIES:\n:SAKSNR: %^{Saksnr (frå saksystemet)}\n:FRIST:\n:END:\n"
+                      "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                      "#+filetags: :jobb:%^{Kategori|sak|prosjekt|anskaffing}:pågår:\n"))
+           :unnarrowed t)
+
+          ;; ── Sikkerheitshending (NIST-livssyklus + NSM-rapportfelt) ──
+          ;; LOKALT i notat-jobb/ (gitignored) — IOC-ar (IP, hash, domene,
+          ;; brukarnamn, hostnamn) KAN skrivast fritt her. Men innhaldet
+          ;; skal IKKJE kopierast til synka mapper, e-post eller Word utan
+          ;; vurdering. KATEGORI = NSM-taksonomi. Tidspunkt med tidssone.
+          ("i" "incident" plain
+           (file "~/org/mal/hending.org")
+           :target (file+head
+                    "notat-jobb/%<%Y%m%d>-${slug}.org"
+                    ,(concat
+                      ":PROPERTIES:\n"
+                      ":KATEGORI: %^{Kategori|uautorisert-tilgang|kompromittering|forsøk|tenestenekt|rekognosering|støtande-innhald}\n"
+                      ":ALVOR: %^{Alvor|låg|middels|høg|kritisk}\n"
+                      ":OPPDAGA: %^{Oppdaga (t.d. 2026-07-13 14:30 +02)}\n"
+                      ":RAPPORTERT:\n"
+                      ":END:\n"
+                      "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                      "#+filetags: :jobb:hending:open:\n"))
+           :unnarrowed t)
+
+          ;; ── ISMS-retningslinje (arbeidsdokument) ───────────────────
+          ;; Work document for developing a policy; final version delivered
+          ;; in Word. Not the policy itself — the working notes around it.
+          ("v" "governance (isms)" plain
+           (file "~/org/mal/isms.org")
+           :target (file+head
+                    "notat-jobb/%<%Y%m%d>-${slug}.org"
+                    ,(concat
+                      "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                      "#+filetags: :jobb:isms:\n"))
+           :unnarrowed t)
+
+          ;; ── Møte ───────────────────────────────────────────────────
+          ;; Links to sak/prosjekt/anskaffing/isms via "- Tilknytta ::"
+          ;; (org-roam-node-insert) so they get the meeting as a backlink.
+          ;; Deltakarar link to person nodes.
+          ("m" "meeting" plain
+           (file "~/org/mal/mote.org")
+           :target (file+head
+                    "notat-jobb/%<%Y%m%d>-${slug}.org"
+                    ,(concat
+                      "#+title: ${title}\n"
+                      "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n"
+                      "#+filetags: :jobb:møte:\n"))
            :unnarrowed t)))
 
   ;; ── Person finder: filter roam to :person:-tagged nodes ──────────
@@ -280,11 +355,44 @@
        (lambda (node)
          (member (car (split-string val " ")) (org-roam-node-tags node))))))
 
+  ;; ── Frist-peikar: push a deadline for a work note into the agenda ──
+  ;; Work notes live in notat-jobb/ (gitignored, not an agenda file), so
+  ;; their deadlines don't show in the agenda. This creates a GENERIC
+  ;; pointer TODO in jobb.org (which IS an agenda file and IS synced):
+  ;; only the SAKSNR + a link back to the local note, nothing sensitive.
+  ;; Run this from inside a work note (case/incident/etc). It reads the
+  ;; note's SAKSNR property (if any) and its ID, asks for a deadline date,
+  ;; and appends a TODO with DEADLINE + a link under "* Fristar" in
+  ;; jobb.org. The full note stays local; only the pointer is synced.
+  (defun my/jobb-frist-peikar ()
+    "Create a deadline pointer in jobb.org for the current work note.
+Only the SAKSNR and a link are written to the synced agenda file — the
+note content stays local in notat-jobb/."
+    (interactive)
+    (let* ((id (org-id-get))
+           (saksnr (org-entry-get (point) "SAKSNR"))
+           (title (or (org-get-title) (buffer-name)))
+           (etikett (or saksnr title))
+           (dato (org-read-date nil nil nil "Frist"))
+           (lenkje (if id (format "[[id:%s][%s]]" id etikett) etikett)))
+      (unless id
+        (user-error "Notatet har ingen :ID: — køyr org-id-get-create fyrst"))
+      (with-current-buffer (find-file-noselect "~/org/jobb.org")
+        (goto-char (point-min))
+        (unless (re-search-forward "^\\* Fristar$" nil t)
+          (goto-char (point-max))
+          (unless (bolp) (insert "\n"))
+          (insert "* Fristar\n"))
+        (org-end-of-subtree)
+        (insert (format "\n** TODO %s\nDEADLINE: <%s>\n" lenkje dato))
+        (save-buffer))
+      (message "Frist lagt til jobb.org for: %s" etikett)))
+
   ;; ── Dailies: tasks, shopping list, time plan ───────────────────
   ;; Dailies land in ~/org/dagleg/ (subdirectory, readable by Orgzly).
   ;; Filename: YYYY-MM-DD.org (e.g. 2026-07-10.org).
-  ;; NB: daily checkboxes are NOT in the agenda (only __ files are
-  ;; agenda files) — by design; tasks that matter get refiled.
+  ;; NB: daily checkboxes are NOT in the agenda (only the root agenda
+  ;; files are agenda files) — by design; tasks that matter get refiled.
   (setq org-roam-dailies-capture-templates
         `(("d" "default" entry "* %?"
            :target (file+head "%<%Y-%m-%d>.org"
@@ -302,7 +410,7 @@
 
 ;; ── Ønskeliste functions ────────────────────────────────────────
 ;; my/onskeliste-finn-kategori: positions point under a chosen category
-;; heading in __onskeliste.org. Creates the heading (and file headers) if
+;; heading in onskeliste.org. Creates the heading (and file headers) if
 ;; they don't exist yet. Used by the "W" capture template.
 
 (defun my/onskeliste-finn-kategori ()
@@ -332,19 +440,19 @@ headers (#+title, #+filetags, #+lastmod) if the buffer is empty."
 ;; DONE/KILL sink to the bottom. Run periodically to keep the file tidy.
 
 (defun my/onskeliste-sorter ()
-  "Sort all top-level headings in __onskeliste.org by TODO state.
+  "Sort all top-level headings in onskeliste.org by TODO state.
 TODO items rise to the top; DONE/KILL sink to the bottom within
 each category."
   (interactive)
-  (find-file "~/org/__onskeliste.org")
+  (find-file "~/org/onskeliste.org")
   (org-map-entries
    (lambda ()
      (org-sort-entries nil ?o))
    "LEVEL=1" 'file))
 
 ;; ── Dired: hide timestamped files in ~/org (DISABLED) ───────────
-;; Commented out for now — dailies live in dagleg/ so root only has
-;; roam notes + __-prefixed fixed files, which is manageable without
+;; Commented out for now — roam notes live in notat/ and notat-jobb/, so
+;; the root only has agenda + system files, which is manageable without
 ;; omit. Re-enable later if root becomes too cluttered.
 ;; Toggle with M-o (dired-omit-mode) to see hidden files if re-enabled.
 ;;
@@ -361,12 +469,13 @@ each category."
 ;;
 ;; (add-hook 'dired-mode-hook #'my/org-dired-omit)
 
-;; ── Keybinding for person finder ────────────────────────────────
+;; ── Keybindings under SPC n r (roam) ────────────────────────────
 ;; NB: Do NOT use "f" here — that is Doom's default org-roam-node-find.
-;; "p" is free under SPC n r and goes to the person finder.
+;; "p" (person finder) and "F" (frist pointer) are free.
 (map! :leader
       (:prefix ("n r" . "roam")
-       :desc "Find person" "p" #'my/roam-finn-person))
+       :desc "Find person"   "p" #'my/roam-finn-person
+       :desc "Frist -> jobb" "F" #'my/jobb-frist-peikar))
 
 ;; ── Agenda views: work / private split ───────────────────────────
 (after! org-agenda
