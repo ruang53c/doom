@@ -96,7 +96,12 @@
 (after! org
   (setq org-todo-keywords
         '((sequence "TODO(t)" "NEXT(n)" "WAIT(w@)" "|" "DONE(d)" "KILL(k)"))
-        org-fontify-strikethrough t))
+        org-fontify-strikethrough t
+        ;; Consistent spacing: always one blank line before a new heading
+        ;; (e.g. wishlist entries under a category), never forced before
+        ;; plain list items. Keeps captured entries readable and uniform.
+        org-blank-before-new-entry '((heading . t)
+                                     (plain-list-item . nil))))
 
 ;; ── Capture templates (flat files) ──────────────────────────────
 (after! org
@@ -468,9 +473,11 @@ note content stays local in notat-jobb/."
 ;; they don't exist yet. Used by the "W" capture template.
 
 (defun my/onskeliste-finn-kategori ()
-  "Position point under a chosen wishlist category in the current buffer.
+  "Position point ON a chosen wishlist category heading in the current buffer.
 Creates the category heading if it doesn't exist. Also adds file
-headers (#+title, #+filetags, #+lastmod) if the buffer is empty."
+headers (#+title, #+filetags, #+lastmod) if the buffer is empty.
+Point is left ON the category heading line so org-capture sets
+:target-entry-p and files the entry as a child (nested at level 2)."
   (org-mode)
   (when (= (point-min) (point-max))
     (insert "#+title: Ønskeliste\n"
@@ -482,11 +489,18 @@ headers (#+title, #+filetags, #+lastmod) if the buffer is empty."
     (goto-char (point-min))
     (if (re-search-forward
          (format "^\\* %s$" (regexp-quote cat)) nil t)
-        (org-end-of-subtree)
+        ;; Category exists: leave point on its heading line.
+        (goto-char (line-beginning-position))
+      ;; Category doesn't exist: create it at end of file, then move
+      ;; point back onto the new heading line. Ensure a blank line before
+      ;; the new category so categories are visually separated.
       (goto-char (point-max))
-      (unless (bolp) (insert "\n"))
+      (skip-chars-backward "\n")
+      (delete-region (point) (point-max))
+      (insert "\n\n")
       (insert (format "* %s\n" cat))
-      (goto-char (point-max)))))
+      (forward-line -1)
+      (goto-char (line-beginning-position)))))
 
 ;; my/onskeliste-sorter: sorts entries under each top-level heading by TODO
 ;; state (?o = TODO order in org-sort-entries). TODO items rise to the top;
