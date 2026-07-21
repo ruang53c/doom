@@ -113,7 +113,7 @@
           ;; Adds a TODO item to onskeliste.org under a chosen category
           ;; heading. my/onskeliste-finn-kategori positions point and
           ;; creates the heading (and file headers) if needed.
-          ("W" "Ønskeliste" entry
+          ("W" "Wishlist" entry
            (file+function "~/org/onskeliste.org" my/onskeliste-finn-kategori)
            "* TODO %^{Tittel}\n:PROPERTIES:\n:PRIS: %^{Pris}\n:LENKJE: %^{Lenkje}\n:LAGT_TIL: %U\n:END:\n"))))
 
@@ -131,7 +131,7 @@
 ;; that may become outdated.
 (after! org-roam
   (setq org-roam-capture-templates
-        `(("d" "default" plain "%?"
+        `(("d" "Default" plain "%?"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
@@ -146,7 +146,7 @@
           ;; tag (jobb/personleg/offentleg) makes the distinction, and
           ;; my/roam-finn-person filters on :person: tag, not folder.
           ;; Field/domain: org-roam-tag-add.
-          ("p" "person" plain
+          ("p" "Person" plain
            "%?"
            :target (file+head
                     "notat/%<%Y%m%d>-${slug}.org"
@@ -161,7 +161,7 @@
            :unnarrowed t)
 
           ;; ── Organisation (tag, lives in roam root) ─────────────────
-          ("o" "organisation" plain
+          ("o" "Organisation" plain
            "- Føremål: %?\n- Overordna: \n"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
@@ -171,7 +171,7 @@
            :unnarrowed t)
 
           ;; ── Project (tag, lives in roam root) ─────────────────────
-          ("j" "project" plain
+          ("j" "Project" plain
            "- Klient/Org: \n- Overordna: \n* Mål\n%?\n* Oppgåver\n* Notat\n"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
@@ -181,7 +181,7 @@
            :unnarrowed t)
 
           ;; ── Homelab (tag, lives in roam root) ─────────────────────
-          ("l" "homelab" plain "%?"
+          ("l" "Homelab" plain "%?"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
@@ -190,7 +190,7 @@
            :unnarrowed t)
 
           ;; ── Hobby (tag, lives in roam root) ────────────────────────
-          ("y" "hobby" plain "%?"
+          ("y" "Hobby" plain "%?"
            :target (file+head "notat/%<%Y%m%d>-${slug}.org"
                               ,(concat
                                 "#+title: ${title}\n"
@@ -202,7 +202,7 @@
           ;; One PROPERTIES drawer at the top: org-roam inserts :ID: into
           ;; the existing drawer (because head starts with :PROPERTIES:),
           ;; so metadata and ID share the drawer. Template file has body only.
-          ("t" "tea" plain
+          ("t" "Tea" plain
            (file "~/org/mal/te.org")
            :target (file+head
                     "notat/%<%Y%m%d>-${slug}.org"
@@ -225,7 +225,7 @@
           ;; (free tags, cross formats). Multiple tags per game is natural.
           ;; STARTA/VURDERING are empty, filled later.
           ;; One drawer at top (ID + metadata share it); template file = body.
-          ("g" "game" plain
+          ("g" "Game" plain
            (file "~/org/mal/spel.org")
            :target (file+head
                     "notat/%<%Y%m%d>-${slug}.org"
@@ -242,7 +242,7 @@
           ;; SIDER is a prompt — press RET if you don't have the book yet;
           ;; fill later with org-set-property. STARTA/FERDIG/VURDERING empty.
           ;; One drawer at top (ID + metadata share it); template file = body.
-          ("b" "book" plain
+          ("b" "Book" plain
            (file "~/org/mal/boker.org")
            :target (file+head
                     "notat/%<%Y%m%d>-${slug}.org"
@@ -259,7 +259,7 @@
           ;; nodes in notat/ (contact info is public per organisation).
 
           ;; ── Work note: general work reference (arkitektur, system) ──
-          ("w" "work note" plain "%?"
+          ("w" "Work note" plain "%?"
            :target (file+head "notat-jobb/%<%Y%m%d>-${slug}.org"
                              ,(concat
                                "#+title: ${title}\n"
@@ -272,7 +272,7 @@
           ;; (leave blank); prosjekt/anskaffing link prosjektleiar to a
           ;; person node. Status is a tag (pågår/venter/avslutta), updated
           ;; with org-roam-tag-add. Title convention: "Sakstittel (SAKSNR)".
-          ("c" "case" plain
+          ("c" "Case" plain
            (file "~/org/mal/sak.org")
            :target (file+head
                     "notat-jobb/%<%Y%m%d>-${slug}.org"
@@ -288,7 +288,7 @@
           ;; brukarnamn, hostnamn) KAN skrivast fritt her. Men innhaldet
           ;; skal IKKJE kopierast til synka mapper, e-post eller Word utan
           ;; vurdering. KATEGORI = NSM-taksonomi. Tidspunkt med tidssone.
-          ("i" "incident" plain
+          ("i" "Incident" plain
            (file "~/org/mal/hending.org")
            :target (file+head
                     "notat-jobb/%<%Y%m%d>-${slug}.org"
@@ -307,7 +307,7 @@
           ;; ── ISMS-retningslinje (arbeidsdokument) ───────────────────
           ;; Work document for developing a policy; final version delivered
           ;; in Word. Not the policy itself — the working notes around it.
-          ("v" "governance (isms)" plain
+          ("v" "Governance (ISMS)" plain
            (file "~/org/mal/isms.org")
            :target (file+head
                     "notat-jobb/%<%Y%m%d>-${slug}.org"
@@ -321,7 +321,7 @@
           ;; Links to sak/prosjekt/anskaffing/isms via "- Tilknytta ::"
           ;; (org-roam-node-insert) so they get the meeting as a backlink.
           ;; Deltakarar link to person nodes.
-          ("m" "meeting" plain
+          ("m" "Meeting" plain
            (file "~/org/mal/mote.org")
            :target (file+head
                     "notat-jobb/%<%Y%m%d>-${slug}.org"
@@ -448,7 +448,7 @@ note content stays local in notat-jobb/."
   ;; NB: daily checkboxes are NOT in the agenda (only the root agenda
   ;; files are agenda files) — by design; tasks that matter get refiled.
   (setq org-roam-dailies-capture-templates
-        `(("d" "default" entry "* %?"
+        `(("d" "Default" entry "* %?"
            :target (file+head "%<%Y-%m-%d>.org"
                               ,(concat
                                 "#+title: %<%Y-%m-%d> %(my/norske-dag-namn)\n"
@@ -478,8 +478,7 @@ headers (#+title, #+filetags, #+lastmod) if the buffer is empty."
             "#+lastmod: [" (format-time-string "%Y-%m-%d %a") "]\n\n"))
   (let ((cat (completing-read
               "Kategori: "
-              '("Spel" "Bøker" "Datamaskinvare"
-                "Spelldatamaskinvare" "Lyd" "Anna"))))
+              '("Spel" "Bøker" "Te" "Maskinvare" "Lyd" "Klede" "Anna"))))
     (goto-char (point-min))
     (if (re-search-forward
          (format "^\\* %s$" (regexp-quote cat)) nil t)
